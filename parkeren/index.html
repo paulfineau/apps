@@ -68,11 +68,15 @@ header label{display:block;font-weight:600;margin-bottom:6px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:14px 0 20px}
 #grid button{flex-direction:column;padding:6px 2px;min-height:52px;font-size:14px;gap:2px}#grid small{font-size:13px;font-weight:400;color:var(--mut)}
 #grid .used{background:var(--soft);color:var(--mut);text-decoration:line-through;border-color:transparent}#grid .next{background:var(--blue);color:#fff}#grid .next small{color:#fff}
+#tickbtn{width:100%;margin-top:12px}#tick{background:var(--soft);border-radius:10px;padding:14px;margin-top:8px}#tick label{display:block;font-weight:600;margin-bottom:6px}
+#q{font-size:22px;font-weight:600}#hits button{width:100%;justify-content:space-between;margin-top:6px;font-size:18px}#hits mark{background:#ffc400;color:#0c1a30}#tmsg{margin-top:10px}#tundo{margin-top:8px}
 details.add summary{color:var(--link);font-weight:600;min-height:44px;cursor:pointer;padding-top:10px}#pdflab{position:relative;width:100%;margin:10px 0;overflow:hidden}#pdf{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}#pdflab:focus-within{outline:3px solid #ffb800;outline-offset:2px}.add textarea{min-height:110px;margin-bottom:8px}
 dialog{border:0;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}
 dialog label{display:block;font-weight:600;margin:12px 0 4px}dialog .row{margin-top:18px}.pri{background:var(--blue);color:#fff;border:0}
 </style>
-<section style="padding-top:0"><h2>Alle codes</h2><p class="mut">Blauw is de volgende code. Al eerder een code gebruikt? Tik erop om ze te markeren.</p><div id="grid"></div>
+<section style="padding-top:0"><h2>Alle codes</h2><p class="mut">Blauw is de volgende code. Tik op een code om nummerplaat of datum aan te passen.</p>
+<button id="tickbtn" class="pri" aria-expanded="false" aria-controls="tick">Gebruikte codes afvinken</button>
+<div id="tick" hidden><label for="q">Begin een gebruikte code te typen</label><input id="q" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="6" placeholder="bv. dkd"><div id="hits"></div><p id="tmsg" role="status"></p><button id="tundo" hidden>Ongedaan maken</button></div><div id="grid"></div>
 <details class="add" id="addbox"><summary>Nieuwe codes toevoegen</summary><p class="mut">Kies de pdf met je nieuwe codes. Je kunt de lijst nakijken voor je ze toevoegt.</p><label id="pdflab" class="btn">Kies pdf<input id="pdf" type="file" accept="application/pdf,.pdf"></label><textarea id="newcodes" aria-label="Nieuwe codes" placeholder="Of plak hier je codes"></textarea><button id="addbtn">Voeg toe</button><p id="addmsg" class="mut" role="status"></p></details></section>
 
 <section style="padding-top:0"><h2>Back-up</h2><p class="mut">Je codes en historiek staan alleen op dit toestel. Bewaar af en toe een kopie, bijvoorbeeld in Notities.</p>
@@ -81,7 +85,7 @@ dialog label{display:block;font-weight:600;margin:12px 0 4px}dialog .row{margin-
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dsub" class="mut"></p>
 <label for="dplate">Nummerplaat</label><input id="dplate" autocapitalize="characters" autocomplete="off" maxlength="14" placeholder="Onbekend">
 <label for="dname">Naam</label><input id="dname" autocomplete="off" maxlength="40">
-<label for="dtime">Gebruikt op</label><input id="dtime" type="datetime-local">
+<label for="dtime">Gebruikt op (leeg = onbekend)</label><input id="dtime" type="datetime-local">
 <p id="derr" role="alert"></p>
 <div class="row"><button id="dsave" class="pri">Bewaar</button><button id="dfree">Maak weer vrij</button><button id="dclose">Sluit</button></div></dialog>
 
@@ -109,8 +113,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const show=p=>{const m=/^(\d)([A-Z]{3})(\d{3})$/.exec(p);return m?m.slice(1).join('-'):p||'Onbekend'};
 const sms=(c,p)=>`ETBK ${c} ${p}`,link=t=>`sms:${NR}?&body=${encodeURIComponent(t)}`;
+const known=t=>t>1; // 1 = gebruikt, datum onbekend
 const tm=t=>new Date(t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
-const day=t=>new Date(t).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const day=t=>!known(t)?'datum onbekend':new Date(t).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const local=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
 const store={get(){try{return JSON.parse(localStorage.getItem('pk-pending'))}catch{return null}},set(v){try{v?localStorage.setItem('pk-pending',JSON.stringify(v)):localStorage.removeItem('pk-pending')}catch{}}};
 let db=null,codes=[],names={},fresh=false,busy=false,editing=null,open=new Set();
@@ -131,15 +136,34 @@ function render(){
   const by=new Map();for(const c of u){const k=c.plate||'';by.has(k)||by.set(k,[]);by.get(k).push(c)}
   $('chips').innerHTML=[...by.keys()].filter(Boolean).slice(0,8).map(p=>`<button data-p="${esc(p)}">${esc(show(p))}${names[p]?`<small>${esc(names[p])}</small>`:''}</button>`).join('');
   $('grid').innerHTML=codes.map(c=>`<button data-c="${esc(c.id)}" class="${c.usedAt?'used':c===nx?'next':''}" aria-label="Code ${esc(c.n)}, ${esc(c.code)}, ${c.usedAt?'gebruikt':'vrij'}"><small>${esc(c.n)}</small>${esc(c.code)}</button>`).join('');
-  if(by.size)$('cars').innerHTML=[...by].map(([p,l])=>`<details class="car" data-k="${esc(p)}" ${open.has(p)?'open':''}><summary><span><strong>${esc(show(p))}</strong><small>${names[p]?esc(names[p])+', ':''}laatst op ${day(l[0].usedAt)}</small></span><b>${l.length}</b><small>${l.length===1?'code':'codes'}</small></summary><ul>${l.map(c=>`<li><button data-c="${esc(c.id)}"><span>${day(c.usedAt)}, ${tm(c.usedAt)}</span><span>${esc(c.code)}</span></button></li>`).join('')}</ul></details>`).join('');
+  if(by.size)$('cars').innerHTML=[...by].map(([p,l])=>`<details class="car" data-k="${esc(p)}" ${open.has(p)?'open':''}><summary><span><strong>${esc(show(p))}</strong><small>${names[p]?esc(names[p])+', ':''}${known(l[0].usedAt)?'laatst op ':''}${day(l[0].usedAt)}</small></span><b>${l.length}</b><small>${l.length===1?'code':'codes'}</small></summary><ul>${l.map(c=>`<li><button data-c="${esc(c.id)}"><span>${day(c.usedAt)}${known(c.usedAt)?', '+tm(c.usedAt):''}</span><span>${esc(c.code)}</span></button></li>`).join('')}</ul></details>`).join('');
   else $('cars').innerHTML='<p class="mut">Nog geen codes gebruikt. Na je eerste sms zie je hier per nummerplaat hoeveel codes je gebruikte en wanneer.</p>';
-  active(now);
+  active(now);hits();
 }
 function active(now=Date.now()){
   const l=used().filter(c=>c.plate&&c.usedAt<=now&&now<c.usedAt+H4);$('now').hidden=!l.length;
   $('active').innerHTML=l.map(c=>{const r=c.usedAt+H4-now,m=Math.ceil(r/6e4),t=sms(c.code,c.plate);
     return `<div class="act"><div><strong>${esc(show(c.plate))}</strong><span>tot <b>${tm(c.usedAt+H4)}</b></span></div><div class="bar"><i style="width:${r/H4*100}%"></i></div><p class="mut">Nog ${Math.floor(m/60)} u ${m%60} min${names[c.plate]?', '+esc(names[c.plate]):''}</p><p>Sms naar ${NR}: <code>${esc(t)}</code></p><div class="row"><button data-copy="${esc(t)}">Kopieer sms</button><a class="btn" href="${esc(link(t))}">Open opnieuw</a><button data-undo="${esc(c.id)}">Niet verstuurd</button></div></div>`}).join('');
 }
+// l, i en 1 lijken op elkaar, net als o en 0: die tellen bij het zoeken als hetzelfde teken.
+const fold=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/[li]/g,'1').replace(/o/g,'0');
+let last=null,ticking=false;
+const match=()=>{const q=fold($('q').value);return q?codes.filter(c=>fold(c.code).startsWith(q)):[]};
+function hits(){
+  if($('tick').hidden)return;const m=match(),f=m.filter(c=>!c.usedAt),n=fold($('q').value).length;
+  $('hits').innerHTML=f.slice(0,8).map(c=>`<button data-t="${esc(c.id)}"><span><mark>${esc(c.code.slice(0,n))}</mark>${esc(c.code.slice(n))}</span><span>Vink af</span></button>`).join('')
+   +(f.length>8?`<p class="mut">Nog ${f.length-8} andere. Typ verder.</p>`:n&&!f.length?`<p>${m.length?esc(m[0].code)+' is al afgevinkt.':'Geen code begint zo.'}</p>`:'');
+}
+async function tick(id){
+  const c=codes.find(x=>x.id===id);if(!fresh||ticking||!c||c.usedAt)return;ticking=true;
+  try{await mark(id,null,1);last=id;$('q').value='';$('tmsg').textContent=`${c.code} is afgevinkt. Nog ${codes.filter(x=>!x.usedAt&&x.id!==id).length} codes vrij.`;$('tundo').hidden=false}
+  catch{$('tmsg').textContent='Afvinken is niet gelukt. Probeer opnieuw.'}
+  ticking=false;hits();$('q').focus();
+}
+$('tickbtn').onclick=()=>{const h=$('tick').hidden=!$('tick').hidden;$('tickbtn').setAttribute('aria-expanded',!h);$('tickbtn').textContent=h?'Gebruikte codes afvinken':'Klaar met afvinken';if(!h){hits();$('q').focus()}};
+$('q').addEventListener('input',()=>{$('tmsg').textContent='';$('tundo').hidden=true;hits()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=match().filter(c=>!c.usedAt);if(f.length===1)tick(f[0].id)}});
+$('tundo').onclick=async()=>{try{await mark(last,null,null);$('tmsg').textContent='Ongedaan gemaakt.';$('tundo').hidden=true}catch{$('tmsg').textContent='Dat is niet gelukt. Probeer opnieuw.'}};
 async function mark(id,plate,usedAt,name){
   await db.doc('codes/'+id).update({plate,usedAt});
   if(plate&&name&&name!==names[plate])await db.doc('plates/'+plate).set({name});
@@ -170,6 +194,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.p){$('plate').value=show(d.p);$('name').value=names[d.p]||'';form()}
   if(d.c)edit(d.c);
+  if(d.t)tick(d.t);
   if(d.copy)b.textContent=await copy(d.copy)?'Gekopieerd':'Houd de tekst ingedrukt';
   if(d.undo){b.disabled=true;try{await mark(d.undo,null,null)}catch{b.disabled=false;fail()}}
 });
@@ -177,13 +202,13 @@ $('cars').addEventListener('toggle',e=>{const k=e.target.dataset.k;e.target.open
 function edit(id){
   const c=codes.find(x=>x.id===id);if(!c)return;editing=id;
   $('dt').textContent=`Code ${c.n}: ${c.code}`;$('dsub').textContent=c.usedAt?'Gebruikt':'Nog vrij. Bewaar om ze als gebruikt te markeren.';
-  $('dplate').value=c.plate?show(c.plate):'';$('dname').value=names[c.plate]||'';$('dtime').value=local(c.usedAt||Date.now());
+  $('dplate').value=c.plate?show(c.plate):'';$('dname').value=names[c.plate]||'';$('dtime').value=c.usedAt&&!known(c.usedAt)?'':local(c.usedAt||Date.now());
   $('dfree').hidden=!c.usedAt;$('derr').textContent='';$('dlg').showModal();
 }
 $('dclose').onclick=()=>$('dlg').close();
 $('dsave').onclick=async()=>{
-  const p=norm($('dplate').value),t=new Date($('dtime').value).getTime();
-  if(!t)return $('derr').textContent='Vul een datum en uur in.';
+  const p=norm($('dplate').value),t=$('dtime').value?new Date($('dtime').value).getTime():1;
+  if(!t)return $('derr').textContent='Deze datum klopt niet.';
   if(p&&!okPlate(p))return $('derr').textContent='Deze nummerplaat klopt niet.';
   try{await mark(editing,p||null,t,$('dname').value.trim());$('dlg').close()}catch{$('derr').textContent='Opslaan is niet gelukt. Probeer opnieuw.'}
 };
