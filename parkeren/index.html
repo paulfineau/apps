@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="nl-BE"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parkeercodes bezoek</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Parkeren">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1526);--ink:light-dark(#0c1a30,#eef3fb);--mut:light-dark(#50607a,#a5b3c9);--line:light-dark(#d5dce7,#2a3a55);--blue:light-dark(#0b4fb3,#0d3f8c);--link:light-dark(#0b4fb3,#8fbcff);--red:#a01830;--soft:light-dark(#eaf1fc,#14233c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:28px max(16px,calc(50vw - 340px))}
+h1,h2{margin:0;line-height:1.05;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700}
+h1{font-size:34px}h2{font-size:28px;margin-bottom:12px}p{margin:0}
+button,.btn{font:600 16px/1.2 Barlow,system-ui,sans-serif;min-height:44px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--link);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+input,textarea{font:16px Barlow,system-ui,sans-serif;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+.mut{color:var(--mut);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--blue);color:#fff;padding-block:22px 28px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.top b{width:44px;height:44px;border:2px solid #fff;border-radius:7px;display:grid;place-items:center;font:700 32px/1 "Barlow Condensed",sans-serif}
+.top p{margin-left:auto;text-align:right;line-height:1.1}.top strong{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+header label{display:block;font-weight:600;margin-bottom:6px}
+.plate{display:flex;background:#fff;border:3px solid var(--red);border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #fff;margin:3px 3px 0}
+.plate i{background:#0a3a9c;color:#fff;font:700 18px "Barlow Condensed",sans-serif;width:36px;display:grid;place-items:end center;padding-bottom:8px}
+.plate input{border:0;border-radius:0;background:#fff;color:var(--red);font:700 clamp(38px,12vw,58px)/1 "Barlow Condensed","Arial Narrow",sans-serif;height:88px;text-align:center;text-transform:uppercase;padding:0 6px}
+.plate input::placeholder{color:#d9b3bb}.plate:focus-within{outline:3px solid #ffb800;outline-offset:4px}.plate input:focus{outline:0}
+#chips{margin:16px 0}#chips button{background:#fff;color:var(--red);border:0;font:700 20px/1 "Barlow Condensed",sans-serif}
+#chips small{font:500 14px Barlow,sans-serif;color:#33435c;margin-left:8px}
+#name{margin-bottom:16px;background:#fff;color:#0c1a30}
+#send{width:100%;min-height:58px;font-size:20px;background:#ffc400;color:#0c1a30;border:0}#send[aria-disabled=true]{background:#7f9fd0;color:#0c1a30}
+#msg{margin-top:12px;overflow-wrap:anywhere}#warn{margin-top:8px;font-weight:600}
+</style>
+<header>
+<div class="top"><b aria-hidden="true">P</b><h1>Parkeren voor bezoek</h1><p><strong id="left">–</strong>codes vrij</p></div>
+<label for="plate">Nummerplaat</label>
+<div class="plate"><i aria-hidden="true">B</i><input id="plate" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="14" placeholder="1-ABC-234"></div>
+<div id="chips" class="row"></div>
+<label for="name">Naam (optioneel)</label><input id="name" autocomplete="off" maxlength="40" placeholder="Van wie is de auto?">
+<a id="send" class="btn" aria-disabled="true" href="#plate">Open sms</a>
+<p id="msg" aria-live="polite">Codes laden…</p><p id="warn" role="status"></p>
+</header>
+
+<style>
+#now{background:var(--soft)}.act+.act{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.act div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.act strong,.car strong{font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.bar{height:12px;border-radius:6px;background:var(--line);margin:8px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.act code{user-select:all;-webkit-user-select:all;font:600 16px Barlow,sans-serif}.act .row{margin-top:10px}
+</style>
+<section id="now" hidden><h2>Nu geparkeerd</h2><div id="active"></div></section>
+
+<style>
+.car{border-top:1px solid var(--line)}.car summary{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:56px;cursor:pointer;list-style:none}
+.car summary::-webkit-details-marker{display:none}.car summary span{flex:1;line-height:1.3}.car summary small{display:block;color:var(--mut);font-size:15px}
+.car summary b{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--link)}
+.car ul{list-style:none;margin:0 0 14px;padding:0}.car li button{width:100%;justify-content:space-between;border:0;background:var(--soft);color:var(--ink);font-weight:500;margin-bottom:4px}
+</style>
+<section><h2>Gebruikt per nummerplaat</h2><div id="cars"><p class="mut">Nog geen codes gebruikt. Na je eerste sms zie je hier per nummerplaat hoeveel codes je gebruikte en wanneer.</p></div></section>
+
+<style>
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:14px 0 20px}
+#grid button{flex-direction:column;padding:6px 2px;min-height:52px;font-size:14px;gap:2px}#grid small{font-size:13px;font-weight:400;color:var(--mut)}
+#grid .used{background:var(--soft);color:var(--mut);text-decoration:line-through;border-color:transparent}#grid .next{background:var(--blue);color:#fff}#grid .next small{color:#fff}
+details.add summary{color:var(--link);font-weight:600;min-height:44px;cursor:pointer;padding-top:10px}#pdflab{position:relative;width:100%;margin:10px 0;overflow:hidden}#pdf{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}#pdflab:focus-within{outline:3px solid #ffb800;outline-offset:2px}.add textarea{min-height:110px;margin-bottom:8px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}
+dialog label{display:block;font-weight:600;margin:12px 0 4px}dialog .row{margin-top:18px}.pri{background:var(--blue);color:#fff;border:0}
+</style>
+<section style="padding-top:0"><h2>Alle codes</h2><p class="mut">Blauw is de volgende code. Al eerder een code gebruikt? Tik erop om ze te markeren.</p><div id="grid"></div>
+<details class="add" id="addbox"><summary>Nieuwe codes toevoegen</summary><p class="mut">Kies de pdf met je nieuwe codes. Je kunt de lijst nakijken voor je ze toevoegt.</p><label id="pdflab" class="btn">Kies pdf<input id="pdf" type="file" accept="application/pdf,.pdf"></label><textarea id="newcodes" aria-label="Nieuwe codes" placeholder="Of plak hier je codes"></textarea><button id="addbtn">Voeg toe</button><p id="addmsg" class="mut" role="status"></p></details></section>
+
+<section style="padding-top:0"><h2>Back-up</h2><p class="mut">Je codes en historiek staan alleen op dit toestel. Bewaar af en toe een kopie, bijvoorbeeld in Notities.</p>
+<div class="row" style="margin-top:12px"><button id="bcopy">Kopieer back-up</button></div>
+<details class="add"><summary>Back-up terugzetten</summary><textarea id="btext" aria-label="Back-up" placeholder="Plak hier je back-up"></textarea><button id="brest">Vervang alles door deze back-up</button></details><p id="bmsg" class="mut" role="status"></p></section>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dsub" class="mut"></p>
+<label for="dplate">Nummerplaat</label><input id="dplate" autocapitalize="characters" autocomplete="off" maxlength="14" placeholder="Onbekend">
+<label for="dname">Naam</label><input id="dname" autocomplete="off" maxlength="40">
+<label for="dtime">Gebruikt op</label><input id="dtime" type="datetime-local">
+<p id="derr" role="alert"></p>
+<div class="row"><button id="dsave" class="pri">Bewaar</button><button id="dfree">Maak weer vrij</button><button id="dclose">Sluit</button></div></dialog>
+
+<script>
+// Opslag op dit toestel (localStorage). Er gaat niets naar GitHub of een server.
+{
+const K='parkeercodes-v1',subs=[];
+const load=()=>{const d=JSON.parse(localStorage.getItem(K)||'{}');return{codes:d.codes||{},plates:d.plates||{}}};
+const snap=(k,d)=>({metadata:{fromCache:false},docs:Object.entries(d[k]).map(([id,v])=>({id,data:()=>v})).sort((a,b)=>(a.data().n||0)-(b.data().n||0))});
+const fire=()=>{const d=load();subs.forEach(([k,f])=>f(snap(k,d)))};
+const put=(path,v,merge)=>{const[k,id]=path.split('/'),d=load();d[k][id]=merge?{...d[k][id],...v}:v;localStorage.setItem(K,JSON.stringify(d));fire()};
+window.claude={use:async()=>({
+  collection:k=>({orderBy(){return this},limit(){return this},onSnapshot(f){subs.push([k,f]);f(snap(k,load()))}}),
+  doc:p=>({update:async v=>put(p,v,true),set:async v=>put(p,v,false)})})};
+window.backup={get:()=>JSON.stringify(load()),set(t){
+  const d=JSON.parse(t),ok=d&&d.codes&&Object.entries(d.codes).every(([i,c])=>/^[a-z0-9]{6}$/.test(i)&&c.code===i&&Number.isFinite(c.n)&&(c.usedAt===null||Number.isFinite(c.usedAt)));
+  if(!ok)throw 0;localStorage.setItem(K,JSON.stringify({codes:d.codes,plates:d.plates||{}}));fire()}};
+window.addEventListener('storage',e=>e.key===K&&fire());navigator.storage?.persist?.().catch(()=>{});
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),H4=4*36e5,NR='8810';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const show=p=>{const m=/^(\d)([A-Z]{3})(\d{3})$/.exec(p);return m?m.slice(1).join('-'):p||'Onbekend'};
+const sms=(c,p)=>`ETBK ${c} ${p}`,link=t=>`sms:${NR}?&body=${encodeURIComponent(t)}`;
+const tm=t=>new Date(t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+const day=t=>new Date(t).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const local=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const store={get(){try{return JSON.parse(localStorage.getItem('pk-pending'))}catch{return null}},set(v){try{v?localStorage.setItem('pk-pending',JSON.stringify(v)):localStorage.removeItem('pk-pending')}catch{}}};
+let db=null,codes=[],names={},fresh=false,busy=false,editing=null,open=new Set();
+const warn=t=>$('warn').textContent=t||'';
+const free=()=>codes.filter(c=>!c.usedAt),used=()=>codes.filter(c=>c.usedAt).sort((a,b)=>b.usedAt-a.usedAt);
+const okPlate=p=>p.length>=2&&p.length<=10;
+
+function form(){
+  const p=norm($('plate').value),n=free()[0],ok=fresh&&!busy&&n&&okPlate(p),a=$('send');
+  a.setAttribute('aria-disabled',!ok);a.href=ok?link(sms(n.code,p)):'#plate';
+  if(fresh)$('msg').textContent=!codes.length?'Voeg eerst onderaan de pdf met je codes toe.':!n?'Alle codes zijn gebruikt. Voeg onderaan nieuwe toe.':`Naar ${NR}: ${sms(n.code,p||'…')}`;
+  const act=used().find(c=>c.plate===p&&p&&Date.now()<c.usedAt+H4);
+  warn(act?`Deze wagen heeft al een code tot ${tm(act.usedAt+H4)}.`:'');
+}
+function render(){
+  form();const u=used(),nx=free()[0],now=Date.now();
+  $('left').textContent=fresh?free().length:'–';
+  const by=new Map();for(const c of u){const k=c.plate||'';by.has(k)||by.set(k,[]);by.get(k).push(c)}
+  $('chips').innerHTML=[...by.keys()].filter(Boolean).slice(0,8).map(p=>`<button data-p="${esc(p)}">${esc(show(p))}${names[p]?`<small>${esc(names[p])}</small>`:''}</button>`).join('');
+  $('grid').innerHTML=codes.map(c=>`<button data-c="${esc(c.id)}" class="${c.usedAt?'used':c===nx?'next':''}" aria-label="Code ${esc(c.n)}, ${esc(c.code)}, ${c.usedAt?'gebruikt':'vrij'}"><small>${esc(c.n)}</small>${esc(c.code)}</button>`).join('');
+  if(by.size)$('cars').innerHTML=[...by].map(([p,l])=>`<details class="car" data-k="${esc(p)}" ${open.has(p)?'open':''}><summary><span><strong>${esc(show(p))}</strong><small>${names[p]?esc(names[p])+', ':''}laatst op ${day(l[0].usedAt)}</small></span><b>${l.length}</b><small>${l.length===1?'code':'codes'}</small></summary><ul>${l.map(c=>`<li><button data-c="${esc(c.id)}"><span>${day(c.usedAt)}, ${tm(c.usedAt)}</span><span>${esc(c.code)}</span></button></li>`).join('')}</ul></details>`).join('');
+  else $('cars').innerHTML='<p class="mut">Nog geen codes gebruikt. Na je eerste sms zie je hier per nummerplaat hoeveel codes je gebruikte en wanneer.</p>';
+  active(now);
+}
+function active(now=Date.now()){
+  const l=used().filter(c=>c.plate&&c.usedAt<=now&&now<c.usedAt+H4);$('now').hidden=!l.length;
+  $('active').innerHTML=l.map(c=>{const r=c.usedAt+H4-now,m=Math.ceil(r/6e4),t=sms(c.code,c.plate);
+    return `<div class="act"><div><strong>${esc(show(c.plate))}</strong><span>tot <b>${tm(c.usedAt+H4)}</b></span></div><div class="bar"><i style="width:${r/H4*100}%"></i></div><p class="mut">Nog ${Math.floor(m/60)} u ${m%60} min${names[c.plate]?', '+esc(names[c.plate]):''}</p><p>Sms naar ${NR}: <code>${esc(t)}</code></p><div class="row"><button data-copy="${esc(t)}">Kopieer sms</button><a class="btn" href="${esc(link(t))}">Open opnieuw</a><button data-undo="${esc(c.id)}">Niet verstuurd</button></div></div>`}).join('');
+}
+async function mark(id,plate,usedAt,name){
+  await db.doc('codes/'+id).update({plate,usedAt});
+  if(plate&&name&&name!==names[plate])await db.doc('plates/'+plate).set({name});
+}
+const fail=()=>warn('Opslaan is niet gelukt. Controleer je verbinding en probeer opnieuw.');
+async function flush(){
+  const q=store.get();if(!q)return;
+  const c=codes.find(x=>x.id===q.id);
+  if(c&&!c.usedAt)await mark(q.id,q.plate,q.usedAt,q.name);
+  store.set(null);
+}
+async function copy(t){
+  try{await navigator.clipboard.writeText(t);return true}catch{
+    const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
+}
+$('send').addEventListener('click',e=>{
+  const p=norm($('plate').value),c=free()[0];
+  if(!fresh||busy||!c||!okPlate(p)){e.preventDefault();if(fresh&&!busy&&c){warn('Vul eerst een nummerplaat in.');$('plate').focus()}return}
+  // Meteen onthouden, zodat de code niet dubbel gebruikt wordt als Berichten opent.
+  busy=true;store.set({id:c.id,plate:p,usedAt:Date.now(),name:$('name').value.trim()});
+  setTimeout(async()=>{
+    try{await flush();$('plate').value='';$('name').value='';busy=false;render()}
+    catch{busy=false;fail()}
+  },50);
+});
+$('plate').addEventListener('input',()=>{const n=names[norm($('plate').value)];if(n&&!$('name').value)$('name').value=n;form()});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.p){$('plate').value=show(d.p);$('name').value=names[d.p]||'';form()}
+  if(d.c)edit(d.c);
+  if(d.copy)b.textContent=await copy(d.copy)?'Gekopieerd':'Houd de tekst ingedrukt';
+  if(d.undo){b.disabled=true;try{await mark(d.undo,null,null)}catch{b.disabled=false;fail()}}
+});
+$('cars').addEventListener('toggle',e=>{const k=e.target.dataset.k;e.target.open?open.add(k):open.delete(k)},true);
+function edit(id){
+  const c=codes.find(x=>x.id===id);if(!c)return;editing=id;
+  $('dt').textContent=`Code ${c.n}: ${c.code}`;$('dsub').textContent=c.usedAt?'Gebruikt':'Nog vrij. Bewaar om ze als gebruikt te markeren.';
+  $('dplate').value=c.plate?show(c.plate):'';$('dname').value=names[c.plate]||'';$('dtime').value=local(c.usedAt||Date.now());
+  $('dfree').hidden=!c.usedAt;$('derr').textContent='';$('dlg').showModal();
+}
+$('dclose').onclick=()=>$('dlg').close();
+$('dsave').onclick=async()=>{
+  const p=norm($('dplate').value),t=new Date($('dtime').value).getTime();
+  if(!t)return $('derr').textContent='Vul een datum en uur in.';
+  if(p&&!okPlate(p))return $('derr').textContent='Deze nummerplaat klopt niet.';
+  try{await mark(editing,p||null,t,$('dname').value.trim());$('dlg').close()}catch{$('derr').textContent='Opslaan is niet gelukt. Probeer opnieuw.'}
+};
+$('dfree').onclick=async()=>{try{await mark(editing,null,null);$('dlg').close()}catch{$('derr').textContent='Opslaan is niet gelukt. Probeer opnieuw.'}};
+$('addbtn').onclick=async()=>{
+  if(!fresh)return;const tok=$('newcodes').value.toLowerCase().split(/[\s,;]+/).filter(t=>t&&!/^\d{1,3}[.)]?$/.test(t)).map(t=>t.replace(/^\d{1,3}[.)]/,''));
+  const good=[...new Set(tok.filter(t=>/^[a-z0-9]{6}$/.test(t)))],add=good.filter(t=>!codes.some(c=>c.id===t));let n=Math.max(0,...codes.map(c=>c.n)),k=0;
+  $('addbtn').disabled=true;
+  try{for(const code of add){await db.doc('codes/'+code).set({n:++n,code,plate:null,usedAt:null});k++}
+    $('addmsg').textContent=`${k} toegevoegd, ${good.length-k} stonden er al in, ${tok.length-tok.filter(t=>/^[a-z0-9]{6}$/.test(t)).length} niet herkend.`;$('newcodes').value=''}
+  catch{$('addmsg').textContent=`${k} toegevoegd, daarna ging het mis. Probeer opnieuw.`}
+  $('addbtn').disabled=false;
+};
+const PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const loadPdf=()=>window.pdfjsLib?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src=PJ+'pdf.min.js';x.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PJ+'pdf.worker.min.js';ok()};x.onerror=no;document.head.append(x)});
+$('pdf').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const say=t=>$('addmsg').textContent=t;say('Pdf lezen…');
+  try{
+    await loadPdf();const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;let t='';
+    for(let i=1;i<=doc.numPages;i++){const c=await(await doc.getPage(i)).getTextContent();t+=c.items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')+'\n'}
+    // Alleen genummerde codes ("12. abc123"), zodat gewone woorden in de pdf niet meetellen.
+    const l=[...new Set([...t.toLowerCase().matchAll(/(?:^|\s)\d{1,3}\s*[.)]\s*([a-z0-9]{6})(?![a-z0-9])/g)].map(m=>m[1]))];
+    if(!l.length)say('Geen codes gevonden in deze pdf. Plak ze hieronder.');
+    else{$('newcodes').value=l.join('\n');const k=l.filter(c=>!codes.some(x=>x.id===c)).length;say(`${l.length} codes gevonden, waarvan ${k} nieuw.${k?' Kijk ze na en tik op Voeg toe.':''}`)}
+  }catch{say('Deze pdf kon niet gelezen worden. Plak de codes hieronder.')}
+  e.target.value='';
+});
+$('bcopy').onclick=async()=>$('bmsg').textContent=await copy(backup.get())?'Back-up gekopieerd. Plak ze in een notitie.':'Kopiëren lukte niet.';
+$('brest').onclick=()=>{if(!confirm('Alles op dit toestel vervangen door deze back-up?'))return;try{backup.set($('btext').value);$('btext').value='';$('bmsg').textContent='Back-up teruggezet.'}catch{$('bmsg').textContent='Dit is geen geldige back-up. Er is niets gewijzigd.'}};
+setInterval(()=>active(),3e4);document.addEventListener('visibilitychange',()=>document.hidden||active());
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({p:$('plate').value,n:$('name').value,c:$('newcodes').value}));
+const boot=d=>{if(d?.p)$('plate').value=d.p;if(d?.n)$('name').value=d.n;if(d?.c)$('newcodes').value=d.c;form()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+(async()=>{
+  const slow=setTimeout(()=>{if(!fresh)$('msg').textContent='De codes laden traag. Controleer je verbinding en of je aangemeld bent bij Claude.'},1e4);
+  db=await window.claude?.use?.('db');
+  if(!db){clearTimeout(slow);$('msg').textContent='Je codes zijn hier niet beschikbaar. Meld je aan bij Claude en open de app opnieuw.';return}
+  const err=()=>{if(!fresh)$('msg').textContent='De codes konden niet geladen worden. Open de app opnieuw.'};
+  db.collection('plates').onSnapshot(s=>{names={};s.docs.forEach(d=>names[d.id]=d.data().name);render()},err);
+  db.collection('codes').orderBy('n').limit(1000).onSnapshot(s=>{
+    codes=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!s.metadata?.fromCache&&!fresh){fresh=true;clearTimeout(slow);busy=true;flush().catch(fail).finally(()=>{busy=false;render();if(!codes.length)$('addbox').open=true})}
+    render();
+  },err);
+})();
+}
+</script></body></html>
