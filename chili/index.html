@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chili sin carne for 13</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chili">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17100e);--ink:light-dark(#2a1512,#f8efec);--mut:light-dark(#6d5550,#c4aea8);--line:light-dark(#e6d8d4,#47332e);--red:light-dark(#a3261b,#8a2017);--link:light-dark(#a3261b,#ff9f8f);--soft:light-dark(#fbf0ed,#261916)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header,section{padding:28px max(16px,calc(50vw - 340px))}
+h1,h2,h3{margin:0;line-height:1.05;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700}
+h1{font-size:42px}h2{font-size:32px}h3{font-size:22px;margin:22px 0 4px}p{margin:0}
+header{background:var(--red);color:#fff}header p{margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:20px}
+.tools label{font-weight:600}
+button,input[type=time]{font:600 17px/1.2 Barlow,system-ui,sans-serif;min-height:48px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--link);touch-action:manipulation}
+input[type=time]{display:block;margin-top:6px;background:#fff;color:#2a1512;color-scheme:light;min-width:130px;border:0}
+header button{background:transparent;color:#fff;border-color:#fff}header button[aria-pressed=true]{background:#fff;color:#a3261b}
+button{cursor:pointer}:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.head span{font-weight:600;color:var(--mut);white-space:nowrap}
+.mut{color:var(--mut);margin-top:8px}
+ul{list-style:none;margin:0;padding:0}
+li label{display:flex;gap:14px;align-items:flex-start;padding:12px 0;min-height:48px;border-top:1px solid var(--line);cursor:pointer}
+li input{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--link);border-radius:7px;display:grid;place-items:center;cursor:pointer}
+li input:checked{background:var(--red);border-color:var(--red)}
+li input:checked::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+li label span{flex:1}li b{font-weight:600;white-space:nowrap}
+li:has(:checked) label{color:var(--mut)}li:has(:checked) span{text-decoration:line-through}
+#cook{background:var(--soft)}
+.step{margin-top:24px}.step .head{margin-bottom:8px}.step h3{margin:0;font-size:25px}.step time{font:700 25px/1 "Barlow Condensed",sans-serif;color:var(--link)}
+@media print{header{background:none;color:#000}.tools,#reset{display:none}}
+</style></head><body>
+<header>
+<h1>Chili sin carne for 13</h1>
+<p>About 1 h 50 min from first chop to table. Per person: roughly 700 kcal and 43 g protein, with rice and cheese.</p>
+<div class="tools"><label>Dinner at<input type="time" id="dinner" value="19:00"></label><button id="wake" aria-pressed="false" hidden>Keep screen on</button></div>
+</header>
+<section><div class="head"><h2>Ingredients</h2><span id="ni"></span></div><p class="mut">Tick what you have on the counter. Check the mince and stock packs for soy, gluten and other allergens.</p><div id="ing"></div></section>
+<section id="cook"><div class="head"><h2>Cooking plan</h2><span id="ns"></span></div><p class="mut">Start times follow the dinner time above. With two or three people chopping, you will be ahead.</p><div id="steps"></div></section>
+<section><p class="mut" style="margin:0 0 14px">Ticks are saved on this phone only. Others who open the page get their own list.</p><button id="reset">Clear all ticks</button></section>
+<script>
+const ING={
+"Vegetables":[["Bell peppers","13 (2 kg)"],["Onions","8 (800 g)"],["Garlic","8 cloves"]],
+"Cans":[["Kidney beans","8 × 400 g"],["Diced tomatoes","8 × 400 g"],["Sweetcorn","2 × 300 g"],["Tomato paste","3 × 70 g"]],
+"Chilled":[["Vegan mince","6 × 200 g"],["Grated cheese, served separately","200 g"]],
+"Pantry":[["White rice, uncooked","540 g"],["Olive oil","6 tbsp"],["Paprika powder","4 tbsp"],["Ground cumin","3 tbsp"],["Cayenne pepper","1 tsp"],["Vegetable stock","1 cube"]]};
+// [minutes before dinner, title, tasks]
+const STEPS=[
+[110,"Prep",["Get out one 12-litre pot, or two 7-litre pots and split everything in half","Dice the 13 peppers","Chop the 8 onions","Finely chop the 8 garlic cloves","Drain and rinse the beans, drain the sweetcorn","Mix the paprika powder, cumin and cayenne in a small bowl"]],
+[80,"Fry",["Heat 4 tbsp olive oil in the big pot over medium-high heat","Fry the onions and peppers for 15 min, stirring often, until soft","Meanwhile, brown the mince in a frying pan with 2 tbsp oil, in 3 batches of about 5 min"]],
+[65,"Add the flavour",["Stir the garlic, spice mix and tomato paste into the vegetables","Fry for 2 min, stirring all the time so the spices do not burn"]],
+[60,"Simmer",["Add the diced tomatoes, 300 ml water, the crumbled stock cube and the browned mince","Bring to a gentle simmer. A pot this full can take 15 min","Simmer for 25 min with the lid ajar. Stir the bottom every 5 min"]],
+[35,"Rice",["Rinse the rice and put it in a pan with 900 ml water and a pinch of salt","Bring to the boil, then cover and cook on low heat for 12 min","Take off the heat and leave covered for 10 min"]],
+[20,"Finish the chili",["Add the beans and sweetcorn and simmer for 10 min, until piping hot","Taste first, then add salt or extra cayenne. The mince is already salty","Too thick? Add a splash of water. Too thin? Simmer without the lid"]],
+[0,"Serve",["Set out the rice, chili and cheese separately, so the chili stays vegan","Per person: about 95 g cooked rice, 700 g chili and 15 g cheese","Put leftovers in shallow containers and in the fridge within 2 hours. Eat within 3 days"]]];
+const $=i=>document.getElementById(i),KEY="chili13:v1";
+let st={done:{},dinner:"19:00"};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.done)st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const row=(id,t,q)=>`<li><label><input type="checkbox" id="${id}"${st.done[id]?" checked":""}><span>${t}</span>${q?`<b>${q}</b>`:""}</label></li>`;
+$("ing").innerHTML=Object.entries(ING).map(([g,l],a)=>`<h3>${g}</h3><ul>${l.map((x,b)=>row(`i${a}-${b}`,x[0],x[1])).join("")}</ul>`).join("");
+$("steps").innerHTML=STEPS.map(([m,t,l],a)=>`<div class="step"><div class="head"><h3>${a+1}. ${t}</h3><time data-m="${m}"></time></div><ul>${l.map((x,b)=>row(`s${a}-${b}`,x)).join("")}</ul></div>`).join("");
+$("dinner").value=st.dinner;
+function show(){
+ for(const [n,p] of [["ni","ing"],["ns","steps"]]){const c=[...$(p).querySelectorAll("input")];$(n).textContent=`${c.filter(x=>x.checked).length} of ${c.length}`}
+ const [h,m]=st.dinner.split(":").map(Number);
+ document.querySelectorAll("time").forEach(e=>{const v=(h*60+m-e.dataset.m+1440)%1440;e.textContent=String(v/60|0).padStart(2,"0")+":"+String(v%60).padStart(2,"0")});
+}
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.type==="checkbox"){if(t.checked)st.done[t.id]=1;else delete st.done[t.id]}
+ else if(t.id==="dinner"){if(!t.value)t.value=st.dinner;st.dinner=t.value}
+ save();show()});
+let armed;$("reset").onclick=()=>{const b=$("reset");
+ if(!armed){b.textContent="Tap again to clear";armed=setTimeout(()=>{armed=0;b.textContent="Clear all ticks"},4000);return}
+ clearTimeout(armed);armed=0;b.textContent="Clear all ticks";st.done={};document.querySelectorAll("li input").forEach(x=>x.checked=false);save();show()};
+if("wakeLock" in navigator){let on=false,lock;const w=$("wake");w.hidden=false;
+ const get=async()=>{try{lock=await navigator.wakeLock.request("screen")}catch(e){on=false}w.setAttribute("aria-pressed",on);w.textContent=on?"Screen stays on":"Keep screen on"};
+ w.onclick=()=>{on=!on;if(on)get();else{lock&&lock.release();w.setAttribute("aria-pressed",false);w.textContent="Keep screen on"}};
+ document.addEventListener("visibilitychange",()=>{if(on&&!document.hidden)get()})}
+show();
+</script></body></html>
